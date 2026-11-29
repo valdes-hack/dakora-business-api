@@ -1,4 +1,4 @@
-package com.techstore.techstore_api.service.impl;
+﻿package com.techstore.techstore_api.service.impl;
 
 import com.techstore.techstore_api.dto.request.ProductRequest;
 import com.techstore.techstore_api.dto.request.VariantRequest;
@@ -34,7 +34,7 @@ public class ProductServiceImpl implements ProductService {
     private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
     // ==========================================
-    // 🔍 LECTURE (PUBLIC & ADMIN)
+    // ðŸ” LECTURE (PUBLIC & ADMIN)
     // ==========================================
 
     @Override
@@ -47,7 +47,7 @@ public class ProductServiceImpl implements ProductService {
     @Transactional(readOnly = true)
     public ProductResponse getProductById(Long id) {
         Product product = productRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'id : " + id));
+                .orElseThrow(() -> new RuntimeException("Produit non trouvÃ© avec l'id : " + id));
         return mapToProductResponse(product);
     }
 
@@ -55,7 +55,7 @@ public class ProductServiceImpl implements ProductService {
     @Transactional(readOnly = true)
     public ProductResponse getProductBySlug(String slug) {
         Product product = productRepository.findBySlug(slug)
-                .orElseThrow(() -> new RuntimeException("Produit non trouvé"));
+                .orElseThrow(() -> new RuntimeException("Produit non trouvÃ©"));
         return mapToProductResponse(product);
     }
 
@@ -69,13 +69,13 @@ public class ProductServiceImpl implements ProductService {
     @Transactional(readOnly = true)
     public Page<ProductResponse> getProductsByCategory(String categorySlug, Pageable pageable) {
         Category category = categoryRepository.findBySlug(categorySlug)
-                .orElseThrow(() -> new RuntimeException("Catégorie non trouvée : " + categorySlug));
+                .orElseThrow(() -> new RuntimeException("CatÃ©gorie non trouvÃ©e : " + categorySlug));
         
         return mapProductPage(productRepository.findByCategoryIdAndIsActiveTrue(category.getId(), pageable));
     }
 
     // ==========================================
-    // 🛠️ GESTION PRODUITS (ADMIN)
+    // ðŸ› ï¸ GESTION PRODUITS (ADMIN)
     // ==========================================
 
     @Override
@@ -89,7 +89,7 @@ public class ProductServiceImpl implements ProductService {
             category = categoryRepository.findAll().stream().findFirst().orElse(null);
         }
 
-        // 1. Slug unique et sécurisé
+        // 1. Slug unique et sÃ©curisÃ©
         String baseSlug = (request.getSlug() != null && !request.getSlug().trim().isEmpty())
                 ? request.getSlug().trim().toLowerCase().replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "")
                 : (request.getName() != null ? request.getName().toLowerCase().replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "") : "produit");
@@ -101,7 +101,7 @@ public class ProductServiceImpl implements ProductService {
             finalSlug = baseSlug + "-" + counter++;
         }
 
-        // 2. SKU sécurisé et unique
+        // 2. SKU sÃ©curisÃ© et unique
         String sku = (request.getSku() != null && !request.getSku().trim().isEmpty()) 
                 ? request.getSku().trim() 
                 : "PEOC-" + (System.currentTimeMillis() % 1000000);
@@ -111,7 +111,7 @@ public class ProductServiceImpl implements ProductService {
             sku = baseSku + "-" + skuCounter++;
         }
 
-        // 3. Marque & prix sécurisés
+        // 3. Marque & prix sÃ©curisÃ©s
         String brand = (request.getBrand() != null && !request.getBrand().trim().isEmpty()) ? request.getBrand().trim() : "PEOC";
         BigDecimal basePrice = request.getBasePrice() != null ? request.getBasePrice() : BigDecimal.ZERO;
 
@@ -144,7 +144,7 @@ public class ProductServiceImpl implements ProductService {
         
         Product savedProduct = productRepository.save(product);
 
-        // ✨ SAUVEGARDE DES IMAGES
+        // âœ¨ SAUVEGARDE DES IMAGES
         if (request.getImageUrls() != null) {
             for (String url : request.getImageUrls()) {
                 if (url != null && !url.trim().isEmpty()) {
@@ -154,7 +154,7 @@ public class ProductServiceImpl implements ProductService {
             }
         }
 
-        // ✨ SAUVEGARDE DES VARIANTES (Si présentes à la création)
+        // âœ¨ SAUVEGARDE DES VARIANTES (Si prÃ©sentes Ã  la crÃ©ation)
         if (request.getVariants() != null && !request.getVariants().isEmpty()) {
             int vIdx = 1;
             for (ProductRequest.VariantRequest vReq : request.getVariants()) {
@@ -181,30 +181,33 @@ public class ProductServiceImpl implements ProductService {
 @Transactional
 public ProductResponse updateProduct(Long id, ProductRequest request) {
     Product product = productRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Produit non trouvé"));
+            .orElseThrow(() -> new RuntimeException("Produit non trouvÃ©"));
 
-    // 1. Mise à jour de TOUS les champs (pas seulement 4)
+    // 1. Mise Ã  jour de TOUS les champs (pas seulement 4)
     product.setName(request.getName());
     
-    // Ne mettre à jour le SKU que s'il est différent et n'existe pas déjà
+    // Ne mettre Ã  jour le SKU que s'il est diffÃ©rent et n'existe pas dÃ©jÃ 
     if (request.getSku() != null && !request.getSku().equals(product.getSku())) {
         if (productRepository.existsBySkuAndIdNot(request.getSku(), id)) {
-            throw new RuntimeException("SKU déjà utilisé par un autre produit");
+            throw new RuntimeException("SKU dÃ©jÃ  utilisÃ© par un autre produit");
         }
         product.setSku(request.getSku());
     }
     
-    // Ne mettre à jour le slug que s'il est différent et n'existe pas déjà
+    // Ne mettre Ã  jour le slug que s'il est diffÃ©rent et n'existe pas dÃ©jÃ 
     if (request.getSlug() != null && !request.getSlug().equals(product.getSlug())) {
         if (productRepository.existsBySlugAndIdNot(request.getSlug(), id)) {
-            throw new RuntimeException("Slug déjà utilisé par un autre produit");
+            throw new RuntimeException("Slug dÃ©jÃ  utilisÃ© par un autre produit");
         }
         product.setSlug(request.getSlug());
     }
     
-    product.setBrand(request.getBrand());
+    product.setBrand(request.getBrand() != null && !request.getBrand().trim().isEmpty() ? request.getBrand().trim() : (product.getBrand() != null ? product.getBrand() : "PEOC"));
+    if (request.getName() != null && !request.getName().trim().isEmpty()) {
+        product.setName(request.getName().trim());
+    }
     product.setDescription(request.getDescription());
-    product.setBasePrice(request.getBasePrice());
+    if (request.getBasePrice() != null) product.setBasePrice(request.getBasePrice());
     product.setCostPrice(request.getCostPrice());
     product.setDiscountPrice(request.getDiscountPrice());
     product.setSpecifications(request.getSpecifications());
@@ -214,7 +217,7 @@ public ProductResponse updateProduct(Long id, ProductRequest request) {
         product.setCategory(category);
     }
 
-    // 2. Gestion des images : synchronisation directe sur la collection de l'entité
+    // 2. Gestion des images : synchronisation directe sur la collection de l'entitÃ©
     if (request.getImageUrls() != null) {
         if (product.getImages() == null) {
             product.setImages(new ArrayList<>());
@@ -234,20 +237,20 @@ public ProductResponse updateProduct(Long id, ProductRequest request) {
         }
     }
 
-    // 3. Mise à jour des variantes : synchronisation propre sur l'entité sans désynchronisation JPA
+    // 3. Mise Ã  jour des variantes : synchronisation propre sur l'entitÃ© sans dÃ©synchronisation JPA
     if (request.getVariants() != null) {
-        // Détacher les variantes de cart_items pour éviter toute violation de clé étrangère
+        // DÃ©tacher les variantes de cart_items pour Ã©viter toute violation de clÃ© Ã©trangÃ¨re
         try {
             cartItemRepository.detachVariantByProductId(id);
         } catch (Exception e) {
-            log.warn("Notice: Impossible de détacher cart_items pour le produit {} : {}", id, e.getMessage());
+            log.warn("Notice: Impossible de dÃ©tacher cart_items pour le produit {} : {}", id, e.getMessage());
         }
 
         if (product.getVariants() == null) {
             product.setVariants(new ArrayList<>());
         }
 
-        // On indexe les variantes existantes par ID pour réutiliser les entités existantes sans changer leurs clés
+        // On indexe les variantes existantes par ID pour rÃ©utiliser les entitÃ©s existantes sans changer leurs clÃ©s
         Map<Long, ProductVariant> existingMap = product.getVariants().stream()
                 .filter(v -> v.getId() != null)
                 .collect(Collectors.toMap(ProductVariant::getId, v -> v, (a, b) -> a));
@@ -314,7 +317,7 @@ public ProductResponse updateProduct(Long id, ProductRequest request) {
     @Transactional
     public ProductResponse toggleProductStatus(Long id) {
         Product product = productRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Produit non trouvé avec l'id : " + id));
+                .orElseThrow(() -> new RuntimeException("Produit non trouvÃ© avec l'id : " + id));
         product.setActive(!product.isActive());
         Product updated = productRepository.save(product);
         return mapToProductResponse(updated);
@@ -331,7 +334,7 @@ public ProductResponse updateProduct(Long id, ProductRequest request) {
     @Override
     @Transactional
     public void hardDeleteProduct(Long id) {
-        // Suppression en cascade sécurisée de toutes les dépendances
+        // Suppression en cascade sÃ©curisÃ©e de toutes les dÃ©pendances
         try { jdbcTemplate.update("DELETE FROM product_collections WHERE product_id = ?", id); } catch (Exception ignored) {}
         try { jdbcTemplate.update("DELETE FROM cart_items WHERE product_id = ?", id); } catch (Exception ignored) {}
         try { jdbcTemplate.update("DELETE FROM stock_movements WHERE product_id = ?", id); } catch (Exception ignored) {}
@@ -387,14 +390,14 @@ public ProductResponse updateProduct(Long id, ProductRequest request) {
     }
 
     // ==========================================
-    // 🎨 GESTION VARIANTES (ADMIN)
+    // ðŸŽ¨ GESTION VARIANTES (ADMIN)
     // ==========================================
 
     @Override
     @Transactional
     public ProductVariantResponse addVariant(Long productId, VariantRequest request) {
         Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new RuntimeException("Produit parent non trouvé"));
+                .orElseThrow(() -> new RuntimeException("Produit parent non trouvÃ©"));
 
         ProductVariant variant = ProductVariant.builder()
                 .product(product)
@@ -412,7 +415,7 @@ public ProductResponse updateProduct(Long id, ProductRequest request) {
     @Transactional
     public ProductVariantResponse updateVariant(Long variantId, VariantRequest request) {
         ProductVariant variant = variantRepository.findById(variantId)
-                .orElseThrow(() -> new RuntimeException("Variante non trouvée"));
+                .orElseThrow(() -> new RuntimeException("Variante non trouvÃ©e"));
 
         variant.setSkuVariant(request.getSkuVariant());
         variant.setPrice(request.getPrice());
@@ -430,11 +433,11 @@ public ProductResponse updateProduct(Long id, ProductRequest request) {
     }
 
     // ==========================================
-    // 🔄 MAPPING TOOLS (OPTIMISÉ BULK / ANTI-N+1)
+    // ðŸ”„ MAPPING TOOLS (OPTIMISÃ‰ BULK / ANTI-N+1)
     // ==========================================
 
     /**
-     * ✨ Exposition publique du mapping officiel produit -> DTO (utilisé par les Collections)
+     * âœ¨ Exposition publique du mapping officiel produit -> DTO (utilisÃ© par les Collections)
      */
     @Override
     @Transactional(readOnly = true)
@@ -495,6 +498,7 @@ public ProductResponse updateProduct(Long id, ProductRequest request) {
                 .brand(product.getBrand())
                 .categoryId(product.getCategory() != null ? product.getCategory().getId() : null)
                 .categoryName(product.getCategory() != null ? product.getCategory().getName() : "")
+                .costPrice(product.getCostPrice())
                 .basePrice(product.getBasePrice())
                 .discountPrice(product.getDiscountPrice())
                 .ratingAvg(product.getRatingAvg())
@@ -507,10 +511,10 @@ public ProductResponse updateProduct(Long id, ProductRequest request) {
     }
 
 private ProductResponse mapToProductResponse(Product product) {
-    // 1. On récupère les variantes
+    // 1. On rÃ©cupÃ¨re les variantes
     List<ProductVariant> variants = variantRepository.findByProductId(product.getId());
 
-    // 2. ✨ CALCUL DU STOCK TOTAL ✨
+    // 2. âœ¨ CALCUL DU STOCK TOTAL âœ¨
     // Si le produit a des variantes, on fait la somme. Sinon, on prend le stockQty du produit.
     int totalStock = 0;
     if (!variants.isEmpty()) {
@@ -521,7 +525,7 @@ private ProductResponse mapToProductResponse(Product product) {
         totalStock = product.getStockQty() != null ? product.getStockQty() : 0;
     }
 
-    // 3. Mapping des images (inchangé)
+    // 3. Mapping des images (inchangÃ©)
     List<ProductImageResponse> imageResponses = imageRepository.findByProductIdOrderByIdAsc(product.getId()).stream()
             .map(img -> ProductImageResponse.builder()
                     .id(img.getId()).url(img.getUrl())
@@ -543,10 +547,12 @@ private ProductResponse mapToProductResponse(Product product) {
             .brand(product.getBrand())
             .categoryId(product.getCategory() != null ? product.getCategory().getId() : null)
             .categoryName(product.getCategory() != null ? product.getCategory().getName() : "")
+            .categoryName(product.getCategory() != null ? product.getCategory().getName() : "")
+            .costPrice(product.getCostPrice())
             .basePrice(product.getBasePrice())
             .discountPrice(product.getDiscountPrice())
             .ratingAvg(product.getRatingAvg())
-            // ✨ ON ENVOIE LE TOTAL CALCULÉ ✨
+            // âœ¨ ON ENVOIE LE TOTAL CALCULÃ‰ âœ¨
             .stockQty(totalStock) 
             .isActive(product.isActive())
             .specifications(product.getSpecifications())
