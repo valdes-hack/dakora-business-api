@@ -1,4 +1,4 @@
-package com.techstore.techstore_api.service.impl;
+﻿package com.techstore.techstore_api.service.impl;
 
 import com.techstore.techstore_api.config.JwtUtils;
 import com.techstore.techstore_api.dto.request.LoginRequest;
@@ -97,14 +97,15 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public ApiResponse<AuthResponse> loginUser(LoginRequest request) {
         try {
+            String normalizedEmail = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
             Authentication authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
+                    new UsernamePasswordAuthenticationToken(normalizedEmail, request.getPassword())
             );
 
             SecurityContextHolder.getContext().setAuthentication(authentication);
             String jwt = jwtUtils.generateJwtToken(authentication);
 
-            User user = userRepository.findByEmail(request.getEmail())
+            User user = userRepository.findByEmail(normalizedEmail)
                     .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
 
             AuthResponse authResponse = new AuthResponse(jwt, mapToUserResponse(user));

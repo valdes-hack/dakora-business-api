@@ -19,11 +19,11 @@ public class AppSetting {
 
     @Column(nullable = false)
     @Builder.Default
-    private String siteName = "PEOC (Petit Éleveur de l'Ouest Cameroun)";
+    private String siteName = "DAKORA BUSINESS";
 
     @Column(nullable = false)
     @Builder.Default
-    private String contactEmail = "contact@peoc.cm";
+    private String contactEmail = "contact@dakorabusiness.com";
 
     @Column(nullable = false)
     @Builder.Default
@@ -31,7 +31,7 @@ public class AppSetting {
 
     @Column(nullable = false)
     @Builder.Default
-    private String contactAddress = "Bafoussam, Ouest - Cameroun";
+    private String contactAddress = "Cameroun";
 
     @Column(length = 1000)
     private String logoUrl;
@@ -47,19 +47,78 @@ public class AppSetting {
     @Column(length = 1000)
     private String heroVideoUrl;
 
-    @Column(length = 1000)
+    // ── Textes & Animations de la bannière d'accueil ──
+    @Column(length = 255)
     @Builder.Default
-    private String bentoPoultryImageUrl = "https://images.unsplash.com/photo-1548550023-2bdb3c5beed7?w=1200&q=80";
+    private String heroBadgeText = "Équipements Agricoles Pro";
+
+    @Column(length = 500)
+    @Builder.Default
+    private String heroTitle = "Outils & Machines Agricoles";
 
     @Column(length = 1000)
     @Builder.Default
-    private String bentoIncubatorImageUrl = "https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?w=800&q=80";
+    private String heroSubtitle = "Moteurs, débroussailleuses, motopompes, motoculteurs et machines agricoles de haute performance.";
+
+    @Column(length = 100)
+    @Builder.Default
+    private String heroCtaText = "Découvrir";
+
+    @Column(length = 255)
+    @Builder.Default
+    private String heroCtaUrl = "/catalog";
+
+    @Column(length = 50)
+    @Builder.Default
+    private String heroAnimationType = "typewriter";
+
+    @Builder.Default
+    private Boolean heroShowLogo = true;
+
+    @Builder.Default
+    private Boolean heroShowAnimatedBrand = true;
+
+    // ── Bannières Promotions & Collections ──
+    @Column(length = 1000)
+    private String promoBannerUrl;
+
+    @Column(length = 1000)
+    private String promoBannerVideoUrl;
+
+    @Column(length = 1000)
+    private String defaultCollectionBannerUrl;
+
+    @Column(length = 1000)
+    private String collectionBannerVideoUrl;
+
+    @Column(length = 1000)
+    private String collectionsBannerImage;
+
+    @Column(length = 500)
+    @Builder.Default
+    private String collectionsBannerTitle = "Découvrez nos collections exceptionnelles";
 
     @Column(length = 1000)
     @Builder.Default
-    private String bentoFeedImageUrl = "https://images.unsplash.com/photo-1574943320219-553eb213f72d?w=800&q=80";
+    private String collectionsBannerDesc = "Moteurs, débroussailleuses, motopompes, motoculteurs et machines agricoles livrés partout au Cameroun.";
+
+    @Builder.Default
+    private Boolean collectionsBannerEnabled = true;
+
+    // ── Images Bento Accueil ──
+    @Column(length = 1000)
+    @Builder.Default
+    private String bentoPoultryImageUrl = "https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=1200&q=80";
 
     @Column(length = 1000)
     @Builder.Default
-    private String bentoHealthImageUrl = "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=800&q=80";
+    private String bentoIncubatorImageUrl = "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=800&q=80";
+
+    @Column(length = 1000)
+    @Builder.Default
+    private String bentoFeedImageUrl = "https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=800&q=80";
+
+    @Column(length = 1000)
+    @Builder.Default
+    private String bentoHealthImageUrl = "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=800&q=80";
 }
