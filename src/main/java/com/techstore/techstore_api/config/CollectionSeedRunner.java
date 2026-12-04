@@ -138,5 +138,34 @@ public class CollectionSeedRunner implements CommandLineRunner {
         }
 
         log.info("✅ [COLLECTIONS] Initialisation terminée");
+
+        // ── 4. MIGRATION DÉFENSIVE APP_SETTINGS (éviter Row size too large) ──
+        String[] appSettingTextCols = {
+            "logo_url", "hero_image_url", "hero_video_url", "hero_subtitle",
+            "promo_banner_url", "promo_banner_video_url",
+            "default_collection_banner_url", "collection_banner_video_url",
+            "collections_banner_image", "collections_banner_desc",
+            "bento_poultry_image_url", "bento_incubator_image_url",
+            "bento_feed_image_url", "bento_health_image_url"
+        };
+        for (String col : appSettingTextCols) {
+            try { jdbcTemplate.execute("ALTER TABLE app_settings ADD COLUMN " + col + " TEXT NULL"); } catch (Exception ignored) {}
+            try { jdbcTemplate.execute("ALTER TABLE app_settings MODIFY COLUMN " + col + " TEXT NULL"); } catch (Exception ignored) {}
+        }
+        String[][] appSettingExtraCols = {
+            {"hero_badge_text", "VARCHAR(255) NULL"},
+            {"hero_title", "VARCHAR(500) NULL"},
+            {"hero_cta_text", "VARCHAR(100) NULL"},
+            {"hero_cta_url", "VARCHAR(255) NULL"},
+            {"hero_animation_type", "VARCHAR(50) NULL"},
+            {"hero_show_logo", "TINYINT(1) DEFAULT 1"},
+            {"hero_show_animated_brand", "TINYINT(1) DEFAULT 1"},
+            {"collections_banner_title", "VARCHAR(500) NULL"},
+            {"collections_banner_enabled", "TINYINT(1) DEFAULT 1"}
+        };
+        for (String[] colDef : appSettingExtraCols) {
+            try { jdbcTemplate.execute("ALTER TABLE app_settings ADD COLUMN " + colDef[0] + " " + colDef[1]); } catch (Exception ignored) {}
+        }
+        log.info("✅ [APP_SETTINGS] Colonnes bannières & animations vérifiées");
     }
 }

@@ -33,10 +33,10 @@ public class AppSetting {
     @Builder.Default
     private String contactAddress = "Cameroun";
 
-    @Column(length = 1000)
+    @Column(columnDefinition = "TEXT")
     private String logoUrl;
 
-    @Column(length = 1000)
+    @Column(columnDefinition = "TEXT")
     private String heroImageUrl;
 
     @jakarta.persistence.Convert(converter = com.techstore.techstore_api.util.StringListConverter.class)
@@ -44,7 +44,7 @@ public class AppSetting {
     @Builder.Default
     private java.util.List<String> heroImagesUrls = new java.util.ArrayList<>();
 
-    @Column(length = 1000)
+    @Column(columnDefinition = "TEXT")
     private String heroVideoUrl;
 
     // ── Textes & Animations de la bannière d'accueil ──
@@ -56,7 +56,7 @@ public class AppSetting {
     @Builder.Default
     private String heroTitle = "Outils & Machines Agricoles";
 
-    @Column(length = 1000)
+    @Column(columnDefinition = "TEXT")
     @Builder.Default
     private String heroSubtitle = "Moteurs, débroussailleuses, motopompes, motoculteurs et machines agricoles de haute performance.";
 
@@ -79,26 +79,26 @@ public class AppSetting {
     private Boolean heroShowAnimatedBrand = true;
 
     // ── Bannières Promotions & Collections ──
-    @Column(length = 1000)
+    @Column(columnDefinition = "TEXT")
     private String promoBannerUrl;
 
-    @Column(length = 1000)
+    @Column(columnDefinition = "TEXT")
     private String promoBannerVideoUrl;
 
-    @Column(length = 1000)
+    @Column(columnDefinition = "TEXT")
     private String defaultCollectionBannerUrl;
 
-    @Column(length = 1000)
+    @Column(columnDefinition = "TEXT")
     private String collectionBannerVideoUrl;
 
-    @Column(length = 1000)
+    @Column(columnDefinition = "TEXT")
     private String collectionsBannerImage;
 
     @Column(length = 500)
     @Builder.Default
     private String collectionsBannerTitle = "Découvrez nos collections exceptionnelles";
 
-    @Column(length = 1000)
+    @Column(columnDefinition = "TEXT")
     @Builder.Default
     private String collectionsBannerDesc = "Moteurs, débroussailleuses, motopompes, motoculteurs et machines agricoles livrés partout au Cameroun.";
 
@@ -106,19 +106,19 @@ public class AppSetting {
     private Boolean collectionsBannerEnabled = true;
 
     // ── Images Bento Accueil ──
-    @Column(length = 1000)
+    @Column(columnDefinition = "TEXT")
     @Builder.Default
     private String bentoPoultryImageUrl = "https://images.unsplash.com/photo-1530836369250-ef72a3f5cda8?auto=format&fit=crop&w=1200&q=80";
 
-    @Column(length = 1000)
+    @Column(columnDefinition = "TEXT")
     @Builder.Default
     private String bentoIncubatorImageUrl = "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=800&q=80";
 
-    @Column(length = 1000)
+    @Column(columnDefinition = "TEXT")
     @Builder.Default
     private String bentoFeedImageUrl = "https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=800&q=80";
 
-    @Column(length = 1000)
+    @Column(columnDefinition = "TEXT")
     @Builder.Default
     private String bentoHealthImageUrl = "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=800&q=80";
 }
