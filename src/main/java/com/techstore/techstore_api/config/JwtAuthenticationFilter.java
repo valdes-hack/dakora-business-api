@@ -1,5 +1,7 @@
 package com.techstore.techstore_api.config;
 
+import com.techstore.techstore_api.model.User;
+import com.techstore.techstore_api.repository.UserRepository;
 import com.techstore.techstore_api.service.impl.UserDetailsServiceImpl;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -15,6 +17,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -24,6 +27,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     @Autowired
     private UserDetailsServiceImpl userDetailsService;
+
+    @Autowired
+    private UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -41,6 +47,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
                 SecurityContextHolder.getContext().setAuthentication(authentication);
+                
+                // Update last activity timestamp for online user tracking
+                try {
+                    User user = userRepository.findByEmail(username).orElse(null);
+                    if (user != null) {
+                        user.setLastActivityAt(LocalDateTime.now());
+                        userRepository.save(user);
+                    }
+                } catch (Exception ex) {
+                    logger.warn("Failed to update last activity for user: {}", username, ex);
+                }
             }
         } catch (Exception e) {
             logger.error("Impossible de définir l'authentification de l'utilisateur: {}", e);

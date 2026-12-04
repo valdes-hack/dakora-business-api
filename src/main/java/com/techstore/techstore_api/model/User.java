@@ -54,6 +54,12 @@ public class User {
 
     private String profilePictureUrl; 
 
+    /**
+     * Dernière activité enregistrée (pour compter les utilisateurs actuellement actifs)
+     */
+    @Column(name = "last_activity_at")
+    private LocalDateTime lastActivityAt;
+
     @JsonIgnore
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
     private List<Address> addresses;

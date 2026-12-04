@@ -179,6 +179,14 @@ public class DatabaseMigrationRunner implements CommandLineRunner {
         // 16. Migration complète de app_settings — ajout de toutes les colonnes manquantes
         migrateAppSettings();
 
+        // 17. Migration de la table users pour lastActivityAt
+        try {
+            jdbcTemplate.execute("ALTER TABLE users ADD COLUMN last_activity_at DATETIME NULL");
+            log.info("✅ [MIGRATION] Colonne users.last_activity_at ajoutée");
+        } catch (Exception e) {
+            log.info("ℹ️ [MIGRATION] Colonne users.last_activity_at déjà existante");
+        }
+
         log.info("✅ [MIGRATION] Vérification du schéma terminée.");
     }
 

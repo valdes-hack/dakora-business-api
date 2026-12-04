@@ -43,6 +43,7 @@ public class SecurityConfig {
 
                 // ACCÈS PUBLIC : LOGIQUE MÉTIER
                 .requestMatchers("/api/v1/auth/**").permitAll()
+                .requestMatchers("/api/v1/visitor/track").permitAll() // Tracking visiteurs
                 .requestMatchers(
                     "/api/v1/products", "/api/v1/products/**", 
                     "/api/v1/categories", "/api/v1/categories/**", 
