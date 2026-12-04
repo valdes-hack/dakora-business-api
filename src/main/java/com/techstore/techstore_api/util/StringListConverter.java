@@ -27,12 +27,13 @@ public class StringListConverter implements AttributeConverter<List<String>, Str
 
     @Override
     public List<String> convertToEntityAttribute(String dbData) {
-        if (dbData == null || dbData.trim().isEmpty()) {
+        if (dbData == null || dbData.trim().isEmpty() || dbData.trim().equals("null")) {
             return new ArrayList<>();
         }
         try {
             return mapper.readValue(dbData, new TypeReference<List<String>>() {});
         } catch (Exception e) {
+            System.err.println("⚠️ StringListConverter error on dbData: " + dbData + " - " + e.getMessage());
             return new ArrayList<>();
         }
     }

@@ -37,6 +37,17 @@ public class AppSettingController {
                 .build());
     }
 
+    // Endpoint de debug temporaire pour diagnostiquer le problème
+    @GetMapping("/debug")
+    public ResponseEntity<String> debugSettings() {
+        try {
+            AppSetting settings = appSettingService.getSettings();
+            return ResponseEntity.ok("✅ Settings chargés : " + settings.getSiteName());
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("❌ Erreur: " + e.getClass().getName() + " - " + e.getMessage() + "\nCause: " + (e.getCause() != null ? e.getCause().getMessage() : "null"));
+        }
+    }
+
     // Accessible uniquement par l'admin
     @PutMapping
     @PreAuthorize("hasRole('ADMIN')")

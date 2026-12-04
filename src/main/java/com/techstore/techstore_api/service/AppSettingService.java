@@ -14,10 +14,18 @@ public class AppSettingService {
 
     @Transactional
     public AppSetting getSettings() {
-        AppSetting settings = appSettingRepository.findAll().stream().findFirst().orElseGet(() -> {
-            AppSetting defaultSettings = new AppSetting();
-            return appSettingRepository.save(defaultSettings);
-        });
+        AppSetting settings;
+        try {
+            settings = appSettingRepository.findAll().stream().findFirst().orElseGet(() -> {
+                AppSetting defaultSettings = new AppSetting();
+                return appSettingRepository.save(defaultSettings);
+            });
+        } catch (Exception e) {
+            // Log l'erreur complète pour debug
+            System.err.println("❌ Erreur lors du chargement de app_settings : " + e.getClass().getName() + " - " + e.getMessage());
+            e.printStackTrace();
+            throw new RuntimeException("Impossible de charger les paramètres de l'application", e);
+        }
 
         boolean modified = false;
         String upperName = settings.getSiteName() != null ? settings.getSiteName().toUpperCase() : "";
