@@ -56,11 +56,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         userRepository.save(user);
                     }
                 } catch (Exception ex) {
-                    logger.warn("Failed to update last activity for user: {}", username, ex);
+                    logger.warn("Failed to update last activity for user: " + username, ex);
                 }
             }
         } catch (Exception e) {
-            logger.error("Impossible de définir l'authentification de l'utilisateur: {}", e);
+            logger.error("Impossible de définir l'authentification de l'utilisateur: " + e.getMessage());
         }
 
         // On passe toujours au filtre suivant, que l'utilisateur soit authentifié ou anonyme
