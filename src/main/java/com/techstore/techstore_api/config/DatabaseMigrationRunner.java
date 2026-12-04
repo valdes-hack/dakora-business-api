@@ -176,6 +176,59 @@ public class DatabaseMigrationRunner implements CommandLineRunner {
             log.info("ℹ️ [MIGRATION] Colonne collections.banner_url déjà existante");
         }
 
+        // 16. Migration complète de app_settings — ajout de toutes les colonnes manquantes
+        migrateAppSettings();
+
         log.info("✅ [MIGRATION] Vérification du schéma terminée.");
+    }
+
+    /**
+     * Migration de la table app_settings :
+     * Ajoute toutes les colonnes manquantes introduites après la création initiale.
+     * Chaque ALTER est dans un try/catch — si la colonne existe déjà, l'exception est ignorée.
+     */
+    private void migrateAppSettings() {
+        log.info("🚀 [MIGRATION] Migration de app_settings...");
+
+        String[][] columns = {
+            // { nom_colonne, définition SQL }
+            { "logo_url",                      "VARCHAR(1000) NULL" },
+            { "hero_image_url",                "VARCHAR(1000) NULL" },
+            { "hero_images_urls",              "TEXT NULL" },
+            { "hero_video_url",                "VARCHAR(1000) NULL" },
+            { "hero_badge_text",               "VARCHAR(255) NULL" },
+            { "hero_title",                    "VARCHAR(500) NULL" },
+            { "hero_subtitle",                 "VARCHAR(1000) NULL" },
+            { "hero_cta_text",                 "VARCHAR(100) NULL" },
+            { "hero_cta_url",                  "VARCHAR(255) NULL" },
+            { "hero_animation_type",           "VARCHAR(50) NULL" },
+            { "hero_show_logo",                "TINYINT(1) NULL DEFAULT 1" },
+            { "hero_show_animated_brand",      "TINYINT(1) NULL DEFAULT 1" },
+            { "promo_banner_url",              "VARCHAR(1000) NULL" },
+            { "promo_banner_video_url",        "VARCHAR(1000) NULL" },
+            { "default_collection_banner_url", "VARCHAR(1000) NULL" },
+            { "collection_banner_video_url",   "VARCHAR(1000) NULL" },
+            { "collections_banner_image",      "VARCHAR(1000) NULL" },
+            { "collections_banner_title",      "VARCHAR(500) NULL" },
+            { "collections_banner_desc",       "VARCHAR(1000) NULL" },
+            { "collections_banner_enabled",    "TINYINT(1) NULL DEFAULT 1" },
+            { "bento_poultry_image_url",       "VARCHAR(1000) NULL" },
+            { "bento_incubator_image_url",     "VARCHAR(1000) NULL" },
+            { "bento_feed_image_url",          "VARCHAR(1000) NULL" },
+            { "bento_health_image_url",        "VARCHAR(1000) NULL" },
+        };
+
+        for (String[] col : columns) {
+            try {
+                jdbcTemplate.execute(
+                    "ALTER TABLE app_settings ADD COLUMN " + col[0] + " " + col[1]
+                );
+                log.info("✅ [MIGRATION] app_settings.{} ajoutée", col[0]);
+            } catch (Exception e) {
+                log.info("ℹ️ [MIGRATION] app_settings.{} déjà existante", col[0]);
+            }
+        }
+
+        log.info("✅ [MIGRATION] Migration app_settings terminée.");
     }
 }
