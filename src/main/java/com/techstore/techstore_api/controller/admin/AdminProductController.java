@@ -71,15 +71,23 @@ public class AdminProductController {
     @PostMapping(consumes = { "multipart/form-data" })
     public ResponseEntity<ApiResponse<ProductResponse>> createProduct(
             @RequestParam(value = "product", required = false) String productParam,
-            @RequestPart(value = "product", required = false) Object productPart,
+            @RequestParam(value = "productJson", required = false) String productJsonParam,
             @RequestPart(value = "files", required = false) List<MultipartFile> files,
             jakarta.servlet.http.HttpServletRequest rawRequest) {
         
         try {
-            Object productInput = productParam != null && !productParam.isBlank() ? productParam : productPart;
+            Object productInput = (productParam != null && !productParam.isBlank()) ? productParam : productJsonParam;
             if (productInput == null && rawRequest != null) {
                 productInput = rawRequest.getParameter("product");
                 if (productInput == null) productInput = rawRequest.getParameter("productJson");
+                if (productInput == null) {
+                    try {
+                        jakarta.servlet.http.Part part = rawRequest.getPart("product");
+                        if (part != null) {
+                            productInput = new String(part.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                        }
+                    } catch (Exception ignored) {}
+                }
             }
             ProductRequest request = parseProductRequest(productInput);
 
@@ -132,15 +140,23 @@ public class AdminProductController {
     public ResponseEntity<ApiResponse<ProductResponse>> updateProduct(
             @PathVariable Long id,
             @RequestParam(value = "product", required = false) String productParam,
-            @RequestPart(value = "product", required = false) Object productPart, 
+            @RequestParam(value = "productJson", required = false) String productJsonParam,
             @RequestPart(value = "files", required = false) List<MultipartFile> files,
             jakarta.servlet.http.HttpServletRequest rawRequest) {
         
         try {
-            Object productInput = productParam != null && !productParam.isBlank() ? productParam : productPart;
+            Object productInput = (productParam != null && !productParam.isBlank()) ? productParam : productJsonParam;
             if (productInput == null && rawRequest != null) {
                 productInput = rawRequest.getParameter("product");
                 if (productInput == null) productInput = rawRequest.getParameter("productJson");
+                if (productInput == null) {
+                    try {
+                        jakarta.servlet.http.Part part = rawRequest.getPart("product");
+                        if (part != null) {
+                            productInput = new String(part.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                        }
+                    } catch (Exception ignored) {}
+                }
             }
             ProductRequest request = parseProductRequest(productInput);
 
