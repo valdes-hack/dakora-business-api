@@ -34,18 +34,15 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         long activeAuthenticated = visitorSessionRepository.countActiveSessionsByType(now, VisitorSession.VisitorType.AUTHENTICATED);
         long activeAdmin = visitorSessionRepository.countActiveSessionsByType(now, VisitorSession.VisitorType.ADMIN);
 
-        // Statistiques aujourd'hui
-        List<VisitorSession> allSessions = visitorSessionRepository.findAll();
-        long sessionsToday = allSessions.stream()
-                .filter(s -> s.getCreatedAt().isAfter(startOfDay))
-                .count();
+        // Statistiques aujourd'hui (requête ciblée sur la journée au lieu de findAll())
+        List<VisitorSession> todaySessions = visitorSessionRepository.findByCreatedAtAfter(startOfDay);
+        long sessionsToday = todaySessions.size();
         
         long newToday = visitorSessionRepository.countNewVisitorsToday(startOfDay);
         long returningToday = sessionsToday - newToday;
 
         // Pages vues
-        long totalPageViews = allSessions.stream()
-                .filter(s -> s.getCreatedAt().isAfter(startOfDay))
+        long totalPageViews = todaySessions.stream()
                 .mapToLong(s -> s.getPageViews() != null ? s.getPageViews() : 0)
                 .sum();
         
@@ -62,8 +59,8 @@ public class AnalyticsServiceImpl implements AnalyticsService {
 
         // Top pages (implémentation simplifiée - peut être améliorée avec un group by)
         Map<String, Long> topPages = new HashMap<>();
-        allSessions.stream()
-                .filter(s -> s.getCreatedAt().isAfter(startOfDay) && s.getLastPageUrl() != null)
+        todaySessions.stream()
+                .filter(s -> s.getLastPageUrl() != null)
                 .forEach(s -> {
                     String page = s.getLastPageUrl();
                     topPages.put(page, topPages.getOrDefault(page, 0L) + 1);

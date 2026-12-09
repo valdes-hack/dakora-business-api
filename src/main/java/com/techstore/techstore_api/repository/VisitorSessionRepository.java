@@ -51,6 +51,11 @@ public interface VisitorSessionRepository extends JpaRepository<VisitorSession, 
     long countNewVisitorsToday(@Param("startOfDay") LocalDateTime startOfDay);
 
     /**
+     * Sessions créées aujourd'hui
+     */
+    List<VisitorSession> findByCreatedAtAfter(LocalDateTime startOfDay);
+
+    /**
      * Statistiques des sources de trafic
      */
     @Query("SELECT v.trafficSource, COUNT(v) FROM VisitorSession v WHERE v.createdAt >= :since GROUP BY v.trafficSource")
