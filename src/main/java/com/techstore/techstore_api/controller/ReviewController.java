@@ -27,6 +27,10 @@ public class ReviewController {
      */
     @PostMapping
     public ResponseEntity<ApiResponse<Void>> addReview(@RequestBody ReviewRequest request, Principal principal) {
+        if (principal == null) {
+            return ResponseEntity.status(401).body(ApiResponse.<Void>builder()
+                    .status("error").code(401).message("Veuillez vous connecter pour laisser un avis.").build());
+        }
         reviewService.addReview(request, principal.getName());
         return ResponseEntity.ok(ApiResponse.<Void>builder()
                 .status("success")

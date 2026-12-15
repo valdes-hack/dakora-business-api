@@ -4,9 +4,16 @@ import com.techstore.techstore_api.dto.request.ReviewRequest;
 import com.techstore.techstore_api.model.*;
 import com.techstore.techstore_api.repository.*;
 import com.techstore.techstore_api.service.ReviewService;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -17,38 +24,73 @@ public class ReviewServiceImpl implements ReviewService {
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
 
+    @Autowired(required = false)
+    private JdbcTemplate jdbcTemplate;
+
+    @PostConstruct
+    public void ensureOrderIdNullable() {
+        if (jdbcTemplate != null) {
+            try {
+                jdbcTemplate.execute("ALTER TABLE reviews MODIFY COLUMN order_id BIGINT NULL");
+            } catch (Exception ignored) {
+                // Déjà nullable ou table pas encore créée
+            }
+        }
+    }
+
     @Override
     @Transactional
     public void addReview(ReviewRequest request, String userEmail) {
-        // 1. Récupérer les objets
+        if (request.getProductId() == null || request.getRating() == null || request.getRating() < 1 || request.getRating() > 5) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Produit et note (1 à 5) obligatoires.");
+        }
+
         User user = userRepository.findByEmail(userEmail)
-                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
-        
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur non trouvé"));
+
         Product product = productRepository.findById(request.getProductId())
-                .orElseThrow(() -> new RuntimeException("Produit non trouvé"));
-        
-        Order order = orderRepository.findById(request.getOrderId())
-                .orElseThrow(() -> new RuntimeException("Commande non trouvée"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Produit non trouvé"));
 
-        // 2. SÉCURITÉ : Vérifier si la commande appartient bien à l'utilisateur
-        if (order.getUser() == null || !order.getUser().getId().equals(user.getId())) {
-            throw new RuntimeException("Action interdite : vous n'êtes pas l'auteur de cette commande.");
+        Order order = null;
+        boolean verified = false;
+
+        if (request.getOrderId() != null) {
+            order = orderRepository.findById(request.getOrderId())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commande non trouvée"));
+
+            if (order.getUser() == null || !order.getUser().getId().equals(user.getId())) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Action interdite : vous n'êtes pas l'auteur de cette commande.");
+            }
+
+            boolean hasPurchased = order.getItems().stream()
+                    .anyMatch(item -> item.getProduct() != null && item.getProduct().getId().equals(product.getId()));
+            if (!hasPurchased) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vous n'avez pas acheté ce produit dans cette commande.");
+            }
+
+            if (reviewRepository.existsByUserIdAndOrderIdAndProductId(user.getId(), order.getId(), product.getId())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vous avez déjà laissé un avis pour ce produit concernant cet achat.");
+            }
+            verified = true;
+        } else {
+            // Chercher automatiquement si l'utilisateur a déjà commandé ce produit
+            List<Order> userOrders = orderRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
+            order = userOrders.stream()
+                    .filter(o -> o.getItems() != null && o.getItems().stream()
+                            .anyMatch(item -> item.getProduct() != null && item.getProduct().getId().equals(product.getId())))
+                    .findFirst()
+                    .orElse(null);
+
+            if (order != null) {
+                if (reviewRepository.existsByUserIdAndOrderIdAndProductId(user.getId(), order.getId(), product.getId())) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vous avez déjà laissé un avis pour ce produit.");
+                }
+                verified = true;
+            } else if (reviewRepository.existsByUserIdAndProductId(user.getId(), product.getId())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Vous avez déjà laissé un avis pour ce produit.");
+            }
         }
 
-        // 3. SÉCURITÉ : Vérifier si le produit était bien dans cette commande
-        boolean hasPurchased = order.getItems().stream()
-                .anyMatch(item -> item.getProduct().getId().equals(product.getId()));
-        
-        if (!hasPurchased) {
-            throw new RuntimeException("Erreur : vous n'avez pas acheté ce produit dans cette commande.");
-        }
-
-        // 4. SÉCURITÉ : Un seul avis par produit et par commande
-        if (reviewRepository.existsByUserIdAndOrderIdAndProductId(user.getId(), order.getId(), product.getId())) {
-            throw new RuntimeException("Vous avez déjà laissé un avis pour ce produit concernant cet achat.");
-        }
-
-        // 5. ENREGISTREMENT DE L'AVIS
         Review review = Review.builder()
                 .product(product)
                 .user(user)
@@ -56,14 +98,19 @@ public class ReviewServiceImpl implements ReviewService {
                 .rating(request.getRating())
                 .title(request.getTitle())
                 .body(request.getBody())
-                .isVerified(true)
+                .isVerified(verified)
                 .build();
-        
+
         reviewRepository.save(review);
 
-        // 6. ✨ APPEL DE TA PROCÉDURE SQL ✨
-        // Recalcule la moyenne du produit automatiquement dans la table 'products'
-        reviewRepository.updateProductAverageRating(product.getId());
+        // Recalculer la note moyenne en toute sécurité (sans dépendre d'une procédure stockée absente)
+        List<Review> productReviews = reviewRepository.findByProductIdOrderByCreatedAtDesc(product.getId());
+        double avg = productReviews.stream()
+                .mapToInt(Review::getRating)
+                .average()
+                .orElse(5.0);
+        product.setRatingAvg(Math.round(avg * 10.0) / 10.0);
+        productRepository.save(product);
     }
 
     @Override

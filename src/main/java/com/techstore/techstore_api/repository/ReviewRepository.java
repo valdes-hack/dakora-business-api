@@ -26,6 +26,9 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     // Vérifier si l'utilisateur a déjà noté ce produit pour cette commande
     boolean existsByUserIdAndOrderIdAndProductId(Long userId, Long orderId, Long productId);
 
+    // Vérifier si l'utilisateur a déjà noté ce produit (avis sans commande)
+    boolean existsByUserIdAndProductId(Long userId, Long productId);
+
     // ✨ APPEL DE TA PROCÉDURE SQL ✨
     @Procedure(procedureName = "update_product_rating")
     void updateProductAverageRating(@Param("p_product_id") Long productId);
