@@ -20,4 +20,7 @@ public class SocialAccountStatusResponse {
     private boolean configReady;           // identifiants applicatifs présents côté backend
     private List<String> missingConfig;   // variables d'environnement à renseigner
     private String capability;            // texte honnête de ce que la plateforme autorise
+    private String statusMessage;        // dernier résultat de test de connexion
+    private List<String> missingPermissions; // autorisations manquantes détectées
+    private String lastCheckedAt;        // date du dernier test de connexion
 }

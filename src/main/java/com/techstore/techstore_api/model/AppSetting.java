@@ -78,6 +78,42 @@ public class AppSetting {
     @Builder.Default
     private Boolean heroShowAnimatedBrand = true;
 
+    // ── Section « Nos produits favoris » (accueil) : animation & réglages ──
+    @Column(length = 50)
+    @Builder.Default
+    private String favoritesAnimationType = "circular"; // circular|horizontal|autoscroll|coverflow|grid|rotation3d|none
+
+    @Builder.Default
+    private Integer favoritesSpeedMs = 3000;          // vitesse de rotation / défilement
+
+    @Builder.Default
+    private Integer favoritesTransitionMs = 700;      // durée de transition
+
+    @Builder.Default
+    private Integer favoritesCenterSize = 100;         // taille produit central (%)
+
+    @Builder.Default
+    private Integer favoritesSideSize = 70;            // taille produits latéraux (%)
+
+    @Builder.Default
+    private Integer favoritesGap = 40;                  // espacement (px)
+
+    @Builder.Default
+    private Boolean favoritesAutoScroll = true;        // défilement automatique
+
+    @Builder.Default
+    private String favoritesDirection = "left";         // left | right
+
+    @Builder.Default
+    private Integer favoritesVisibleCount = 3;          // produits visibles (circular : 3 fixes)
+
+    @Builder.Default
+    private Boolean favoritesEnabled = true;            // section activée
+
+    @Column(length = 100)
+    @Builder.Default
+    private String favoritesTitle = "Nos produits favoris";
+
     // ── Bannières Promotions & Collections ──
     @Column(columnDefinition = "TEXT")
     private String promoBannerUrl;

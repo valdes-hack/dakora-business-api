@@ -83,6 +83,50 @@ public class AppSettingService {
             settings.setHeroShowAnimatedBrand(true);
             modified = true;
         }
+        if (settings.getFavoritesAnimationType() == null || settings.getFavoritesAnimationType().isBlank()) {
+            settings.setFavoritesAnimationType("circular");
+            modified = true;
+        }
+        if (settings.getFavoritesSpeedMs() == null || settings.getFavoritesSpeedMs() < 500) {
+            settings.setFavoritesSpeedMs(3000);
+            modified = true;
+        }
+        if (settings.getFavoritesTransitionMs() == null || settings.getFavoritesTransitionMs() < 0) {
+            settings.setFavoritesTransitionMs(700);
+            modified = true;
+        }
+        if (settings.getFavoritesCenterSize() == null || settings.getFavoritesCenterSize() < 20) {
+            settings.setFavoritesCenterSize(100);
+            modified = true;
+        }
+        if (settings.getFavoritesSideSize() == null || settings.getFavoritesSideSize() < 10) {
+            settings.setFavoritesSideSize(70);
+            modified = true;
+        }
+        if (settings.getFavoritesGap() == null || settings.getFavoritesGap() < 0) {
+            settings.setFavoritesGap(40);
+            modified = true;
+        }
+        if (settings.getFavoritesAutoScroll() == null) {
+            settings.setFavoritesAutoScroll(true);
+            modified = true;
+        }
+        if (settings.getFavoritesDirection() == null || settings.getFavoritesDirection().isBlank()) {
+            settings.setFavoritesDirection("left");
+            modified = true;
+        }
+        if (settings.getFavoritesVisibleCount() == null || settings.getFavoritesVisibleCount() < 2) {
+            settings.setFavoritesVisibleCount(3);
+            modified = true;
+        }
+        if (settings.getFavoritesEnabled() == null) {
+            settings.setFavoritesEnabled(true);
+            modified = true;
+        }
+        if (settings.getFavoritesTitle() == null || settings.getFavoritesTitle().isBlank()) {
+            settings.setFavoritesTitle("Nos produits favoris");
+            modified = true;
+        }
         if (settings.getCollectionsBannerTitle() == null || settings.getCollectionsBannerTitle().isBlank()) {
             settings.setCollectionsBannerTitle("Découvrez nos collections exceptionnelles");
             modified = true;
@@ -159,6 +203,19 @@ public class AppSettingService {
         if (newSettings.getHeroAnimationType() != null) current.setHeroAnimationType(newSettings.getHeroAnimationType());
         if (newSettings.getHeroShowLogo() != null) current.setHeroShowLogo(newSettings.getHeroShowLogo());
         if (newSettings.getHeroShowAnimatedBrand() != null) current.setHeroShowAnimatedBrand(newSettings.getHeroShowAnimatedBrand());
+
+        // Favoris & animations
+        if (newSettings.getFavoritesAnimationType() != null) current.setFavoritesAnimationType(newSettings.getFavoritesAnimationType());
+        if (newSettings.getFavoritesSpeedMs() != null && newSettings.getFavoritesSpeedMs() >= 500) current.setFavoritesSpeedMs(newSettings.getFavoritesSpeedMs());
+        if (newSettings.getFavoritesTransitionMs() != null && newSettings.getFavoritesTransitionMs() >= 0) current.setFavoritesTransitionMs(newSettings.getFavoritesTransitionMs());
+        if (newSettings.getFavoritesCenterSize() != null && newSettings.getFavoritesCenterSize() >= 20) current.setFavoritesCenterSize(newSettings.getFavoritesCenterSize());
+        if (newSettings.getFavoritesSideSize() != null && newSettings.getFavoritesSideSize() >= 10) current.setFavoritesSideSize(newSettings.getFavoritesSideSize());
+        if (newSettings.getFavoritesGap() != null && newSettings.getFavoritesGap() >= 0) current.setFavoritesGap(newSettings.getFavoritesGap());
+        if (newSettings.getFavoritesAutoScroll() != null) current.setFavoritesAutoScroll(newSettings.getFavoritesAutoScroll());
+        if (newSettings.getFavoritesDirection() != null) current.setFavoritesDirection(newSettings.getFavoritesDirection());
+        if (newSettings.getFavoritesVisibleCount() != null && newSettings.getFavoritesVisibleCount() >= 2) current.setFavoritesVisibleCount(newSettings.getFavoritesVisibleCount());
+        if (newSettings.getFavoritesEnabled() != null) current.setFavoritesEnabled(newSettings.getFavoritesEnabled());
+        if (newSettings.getFavoritesTitle() != null) current.setFavoritesTitle(newSettings.getFavoritesTitle());
 
         // Bannières Promotions & Collections
         if (newSettings.getPromoBannerUrl() != null) current.setPromoBannerUrl(newSettings.getPromoBannerUrl());

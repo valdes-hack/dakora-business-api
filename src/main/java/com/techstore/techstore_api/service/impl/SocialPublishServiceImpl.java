@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.techstore.techstore_api.dto.request.SocialPublishRequest;
 import com.techstore.techstore_api.dto.response.SocialAccountStatusResponse;
+import com.techstore.techstore_api.dto.response.SocialConnectionTestResponse;
 import com.techstore.techstore_api.dto.response.SocialPostResponse;
 import com.techstore.techstore_api.model.Product;
 import com.techstore.techstore_api.model.ProductImage;
@@ -71,6 +72,11 @@ public class SocialPublishServiceImpl implements SocialPublishService {
     private final ObjectMapper mapper = new ObjectMapper();
     private final HttpClient http = HttpClient.newHttpClient();
 
+    // Derniers résultats de test de connexion, par plateforme (affichés dans l'admin)
+    private final java.util.Map<String, String> lastTestMessage = new java.util.HashMap<>();
+    private final java.util.Map<String, List<String>> lastTestMissingPerms = new java.util.HashMap<>();
+    private final java.util.Map<String, LocalDateTime> lastTestAt = new java.util.HashMap<>();
+
     // ───────────────────────── ÉTAT DES PLATEFORMES ─────────────────────────
 
     @Override
@@ -105,6 +111,9 @@ public class SocialPublishServiceImpl implements SocialPublishService {
                     .configReady(configReady)
                     .missingConfig(missing)
                     .capability(p.getCapability())
+                    .statusMessage(lastTestMessage.get(p.name()))
+                    .missingPermissions(lastTestMissingPerms.get(p.name()))
+                    .lastCheckedAt(lastTestAt.containsKey(p.name()) ? lastTestAt.get(p.name()).toString() : null)
                     .build());
         }
         return out;
@@ -209,7 +218,7 @@ public class SocialPublishServiceImpl implements SocialPublishService {
         post = postRepository.save(post);
 
         for (SocialPlatform platform : post.getPlatforms()) {
-            post.getResults().add(runPlatform(platform, post, products));
+            post.getResults().add(runPlatform(platform, post, products, request));
         }
         post = postRepository.save(post);
         return mapResponse(post);
@@ -234,24 +243,33 @@ public class SocialPublishServiceImpl implements SocialPublishService {
 
         for (SocialPlatform platform : post.getPlatforms()) {
             if (alreadyPublished.contains(platform)) continue;
-            post.getResults().add(runPlatform(platform, post, products));
+            post.getResults().add(runPlatform(platform, post, products, null));
         }
         post = postRepository.save(post);
         return mapResponse(post);
     }
 
-    private SocialPostResult runPlatform(SocialPlatform platform, SocialPost post, List<Product> products) {
+    private SocialPostResult runPlatform(SocialPlatform platform, SocialPost post, List<Product> products, SocialPublishRequest request) {
         SocialPostResult.SocialPostResultBuilder builder = SocialPostResult.builder()
                 .post(post).platform(platform);
+
+        String override = null;
+        if (request != null && request.getPlatformOverrides() != null) {
+            String candidate = request.getPlatformOverrides().get(platform.name());
+            if (candidate != null && !candidate.isBlank()) override = candidate.trim();
+        }
 
         try {
             switch (platform) {
                 case FACEBOOK -> {
-                    String url = publishToFacebook(buildFacebookText(post, products), firstImageUrl(products), productLink(products));
+                    String text = override != null ? override : buildFacebookText(post, products, request);
+                    String link = productLink(products, request);
+                    String url = publishToFacebook(text, firstImageUrl(products), link);
                     return builder.status(SocialPostResult.Status.PUBLISHED).postUrl(url).build();
                 }
                 case INSTAGRAM -> {
-                    String url = publishToInstagram(buildInstagramCaption(post, products), firstImageUrl(products));
+                    String caption = override != null ? override : buildInstagramCaption(post, products, request);
+                    String url = publishToInstagram(caption, firstImageUrl(products));
                     return builder.status(SocialPostResult.Status.PUBLISHED).postUrl(url).build();
                 }
                 default -> {
@@ -350,24 +368,30 @@ public class SocialPublishServiceImpl implements SocialPublishService {
 
     // ───────────────────────── CONTENU ─────────────────────────
 
-    private String buildFacebookText(SocialPost post, List<Product> products) {
+    private String buildFacebookText(SocialPost post, List<Product> products, SocialPublishRequest request) {
         StringBuilder sb = new StringBuilder(nullToEmpty(post.getDescription())).append("\n\n");
         for (Product p : products) {
             sb.append("• ").append(p.getName())
-              .append(" — ").append(formatPrice(p.getDiscountPrice() != null ? p.getDiscountPrice() : p.getBasePrice()))
+              .append(" — ").append(priceLine(p, request))
               .append(" (réf. ").append(p.getSku() != null ? p.getSku() : p.getId()).append(")\n");
+        }
+        if (request != null && isNotBlank(request.getPromoPrice())) {
+            sb.append("\nOffre spéciale : ").append(request.getPromoPrice()).append("\n");
         }
         if (isNotBlank(post.getCallToAction())) sb.append("\n").append(post.getCallToAction());
         if (isNotBlank(post.getHashtags())) sb.append("\n\n").append(post.getHashtags());
         return sb.length() > 4000 ? sb.substring(0, 3997) + "..." : sb.toString();
     }
 
-    private String buildInstagramCaption(SocialPost post, List<Product> products) {
+    private String buildInstagramCaption(SocialPost post, List<Product> products, SocialPublishRequest request) {
         StringBuilder sb = new StringBuilder(nullToEmpty(post.getDescription())).append("\n\n");
         for (Product p : products) {
             sb.append("• ").append(p.getName())
-              .append(" — ").append(formatPrice(p.getDiscountPrice() != null ? p.getDiscountPrice() : p.getBasePrice()))
+              .append(" — ").append(priceLine(p, request))
               .append("\n");
+        }
+        if (request != null && isNotBlank(request.getPromoPrice())) {
+            sb.append("\nOffre spéciale : ").append(request.getPromoPrice()).append("\n");
         }
         if (isNotBlank(post.getCallToAction())) sb.append("\n").append(post.getCallToAction());
         if (isNotBlank(post.getHashtags())) sb.append("\n").append(post.getHashtags());
@@ -375,7 +399,17 @@ public class SocialPublishServiceImpl implements SocialPublishService {
         return caption;
     }
 
-    private String productLink(List<Product> products) {
+    private String priceLine(Product p, SocialPublishRequest request) {
+        if (request != null && isNotBlank(request.getPromoPrice())) {
+            return request.getPromoPrice();
+        }
+        return formatPrice(p.getDiscountPrice() != null ? p.getDiscountPrice() : p.getBasePrice());
+    }
+
+    private String productLink(List<Product> products, SocialPublishRequest request) {
+        if (request != null && isNotBlank(request.getProductLink())) {
+            return request.getProductLink();
+        }
         Product first = products.get(0);
         return frontendBaseUrl + "/product/" + first.getSlug();
     }
@@ -442,6 +476,82 @@ public class SocialPublishServiceImpl implements SocialPublishService {
         return accountRepository.findByPlatform(platform).stream().findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
                         "Aucun compte " + platform.getLabel() + " connecté : connectez-le depuis l'onglet Publication automatique."));
+    }
+
+    // ── Test réel de connexion (validé auprès de la plateforme) ─────────────
+
+    @Override
+    @Transactional
+    public SocialConnectionTestResponse testConnection(String platformName) {
+        SocialPlatform platform = parsePlatform(platformName);
+        SocialAccount account = accountRepository.findByPlatform(platform).stream().findFirst().orElse(null);
+
+        String missingAccountMsg = "Aucun compte " + platform.getLabel() + " connecté : utilisez « Connecter mon compte » d'abord.";
+        if (account == null) {
+            lastTestMessage.put(platform.name(), missingAccountMsg);
+            lastTestMissingPerms.put(platform.name(), List.of());
+            lastTestAt.put(platform.name(), LocalDateTime.now());
+            return SocialConnectionTestResponse.builder()
+                    .platform(platform.name()).ok(false).message(missingAccountMsg).missingPermissions(List.of()).build();
+        }
+
+        if (platform != SocialPlatform.FACEBOOK && platform != SocialPlatform.INSTAGRAM) {
+            String msg = platform.getLabel() + " fonctionne en publication assistée : aucun jeton à tester.";
+            lastTestMessage.put(platform.name(), msg);
+            lastTestMissingPerms.put(platform.name(), List.of());
+            lastTestAt.put(platform.name(), LocalDateTime.now());
+            return SocialConnectionTestResponse.builder()
+                    .platform(platform.name()).ok(false).message(msg).missingPermissions(List.of()).build();
+        }
+
+        List<String> required = platform == SocialPlatform.FACEBOOK
+                ? List.of("pages_manage_posts", "pages_show_list", "pages_read_engagement")
+                : List.of("instagram_content_publish", "instagram_basic", "pages_show_list");
+
+        try {
+            String token = tokenCipher.decrypt(account.getAccessTokenEnc());
+            JsonNode me = httpGet(GRAPH + "/" + account.getExternalId() + "?fields=id,name&access_token=" + enc(token));
+            String name = text(me, "name") != null ? text(me, "name") : account.getAccountName();
+
+            List<String> granted = new ArrayList<>();
+            try {
+                JsonNode perms = httpGet(GRAPH + "/me/permissions?access_token=" + enc(token));
+                perms.path("data").forEach(n -> granted.add(n.path("permission").asText("")));
+            } catch (Exception ignored) {
+                // Certains jetons de Page n'exposent pas /me/permissions : pas bloquant
+            }
+            List<String> missing = required.stream().filter(r -> !granted.contains(r)).collect(Collectors.toList());
+
+            account.setLastCheckedAt(LocalDateTime.now());
+            accountRepository.save(account);
+
+            String msg = "Connexion valide : " + name + "."
+                    + (missing.isEmpty() ? " Toutes les autorisations requises sont accordées."
+                                          : " Autorisations manquantes : " + String.join(", ", missing) + ".");
+            lastTestMessage.put(platform.name(), msg);
+            lastTestMissingPerms.put(platform.name(), missing);
+            lastTestAt.put(platform.name(), LocalDateTime.now());
+            return SocialConnectionTestResponse.builder()
+                    .platform(platform.name()).ok(true).message(msg).missingPermissions(missing).build();
+        } catch (Exception e) {
+            String msg = "Connexion refusée par la plateforme : "
+                    + (e.getMessage() != null ? e.getMessage() : "jeton invalide ou expiré. Reconnectez le compte.");
+            lastTestMessage.put(platform.name(), msg);
+            lastTestMissingPerms.put(platform.name(), List.of());
+            lastTestAt.put(platform.name(), LocalDateTime.now());
+            return SocialConnectionTestResponse.builder()
+                    .platform(platform.name()).ok(false).message(msg).missingPermissions(List.of()).build();
+        }
+    }
+
+    @Override
+    @Transactional
+    public void disconnect(String platformName) {
+        SocialPlatform platform = parsePlatform(platformName);
+        accountRepository.deleteAll(accountRepository.findByPlatform(platform));
+        lastTestMessage.remove(platform.name());
+        lastTestMissingPerms.remove(platform.name());
+        lastTestAt.remove(platform.name());
     }
 
     private SocialPlatform parsePlatform(String name) {

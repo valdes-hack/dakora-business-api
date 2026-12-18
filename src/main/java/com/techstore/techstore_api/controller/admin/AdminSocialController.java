@@ -69,6 +69,27 @@ public class AdminSocialController {
                 .build());
     }
 
+    /** Teste réellement la connexion d'une plateforme connectée. */
+    @PostMapping("/test/{platform}")
+    public ResponseEntity<ApiResponse<com.techstore.techstore_api.dto.response.SocialConnectionTestResponse>> test(
+            @PathVariable String platform) {
+        return ResponseEntity.ok(ApiResponse.<com.techstore.techstore_api.dto.response.SocialConnectionTestResponse>builder()
+                .status("success")
+                .message("Test de connexion effectué")
+                .data(socialPublishService.testConnection(platform))
+                .build());
+    }
+
+    /** Déconnecte (supprime) le compte social enregistré pour une plateforme. */
+    @DeleteMapping("/disconnect/{platform}")
+    public ResponseEntity<ApiResponse<Void>> disconnect(@PathVariable String platform) {
+        socialPublishService.disconnect(platform);
+        return ResponseEntity.ok(ApiResponse.<Void>builder()
+                .status("success")
+                .message("Compte " + platform + " déconnecté")
+                .build());
+    }
+
     /** Relance les plateformes en échec d'une publication existante. */
     @PostMapping("/retry/{postId}")
     public ResponseEntity<ApiResponse<SocialPostResponse>> retry(@PathVariable Long postId) {

@@ -57,10 +57,12 @@ public class SecurityConfig {
                 // ACCÈS PUBLIC : REVIEWS, SETTINGS & ABOUT
                 .requestMatchers(HttpMethod.GET, "/api/v1/reviews/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/settings", "/api/v1/about").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/favorites/top").permitAll() // Section favoris page d'accueil
 
                 // ACCÈS PRIVÉ : ADRESSES & PROFIL
                 .requestMatchers("/api/v1/addresses/**").authenticated()
                 .requestMatchers("/api/v1/users/me").authenticated()
+                .requestMatchers("/api/v1/favorites/**").authenticated()
 
                 // ACCÈS PRIVÉ : ADMINISTRATION
                 // Les agents SAV accèdent aux commandes et notifications (support client)

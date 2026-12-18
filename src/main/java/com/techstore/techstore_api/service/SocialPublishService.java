@@ -14,6 +14,12 @@ public interface SocialPublishService {
     /** URL d'autorisation OAuth officielle pour connecter un compte (Meta, TikTok). */
     String buildAuthorizeUrl(String platform);
 
+    /** Vérifie réellement le jeton enregistré auprès de la plateforme. */
+    com.techstore.techstore_api.dto.response.SocialConnectionTestResponse testConnection(String platform);
+
+    /** Supprime le compte social enregistré pour une plateforme. */
+    void disconnect(String platform);
+
     /** Termine l'échange OAuth Meta (code -> jetons -> Page + compte Instagram). */
     String completeMetaOAuth(String code) throws Exception;
 

@@ -11,4 +11,7 @@ public class SocialPublishRequest {
     private String description;
     private String hashtags;
     private String callToAction;
+    private String promoPrice;        // prix promotionnel à mettre en avant (texte libre)
+    private String productLink;       // lien produit à inclure (sinon produit principal)
+    private java.util.Map<String, String> platformOverrides; // texte personnalisé par plateforme
 }
