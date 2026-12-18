@@ -5,6 +5,7 @@ import com.techstore.techstore_api.model.AdminNotification;
 import com.techstore.techstore_api.repository.AdminNotificationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import org.springframework.data.domain.Page;
@@ -17,6 +18,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/admin/notifications")
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('ADMIN','SAV_AGENT')")
 public class AdminNotificationController {
 
     private final AdminNotificationRepository notificationRepository;

@@ -12,6 +12,7 @@ public interface UserService {
 
     // --- ADMIN ---
     List<UserResponse> getAllUsers();
+    UserResponse getUserById(Long id);
     UserResponse updateUser(Long id, UserUpdateRequest request);
     void toggleUserStatus(Long id);
     void resetUserPassword(Long id, AdminPasswordResetRequest request);

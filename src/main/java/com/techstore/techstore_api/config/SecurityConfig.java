@@ -44,6 +44,7 @@ public class SecurityConfig {
                 // ACCÈS PUBLIC : LOGIQUE MÉTIER
                 .requestMatchers("/api/v1/auth/**").permitAll()
                 .requestMatchers("/api/v1/visitor/track").permitAll() // Tracking visiteurs
+                .requestMatchers("/api/v1/social/oauth/**").permitAll() // Retours OAuth des réseaux sociaux
                 .requestMatchers(
                     "/api/v1/products", "/api/v1/products/**", 
                     "/api/v1/categories", "/api/v1/categories/**", 
@@ -62,6 +63,12 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/users/me").authenticated()
 
                 // ACCÈS PRIVÉ : ADMINISTRATION
+                // Les agents SAV accèdent aux commandes et notifications (support client)
+                // et en lecture seule aux comptes utilisateurs ; tout le reste reste ADMIN.
+                .requestMatchers("/api/v1/admin/orders/**").hasAnyRole("ADMIN", "SAV_AGENT")
+                .requestMatchers(HttpMethod.GET, "/api/v1/admin/users/**").hasAnyRole("ADMIN", "SAV_AGENT")
+                .requestMatchers("/api/v1/admin/notifications/**").hasAnyRole("ADMIN", "SAV_AGENT")
+                .requestMatchers("/api/v1/admin/analytics/**").hasAnyRole("ADMIN", "SAV_AGENT")
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
 
                 // TOUT LE RESTE

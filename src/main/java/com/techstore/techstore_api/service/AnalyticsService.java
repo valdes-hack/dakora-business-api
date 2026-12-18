@@ -12,7 +12,7 @@ public interface AnalyticsService {
     /**
      * Enregistrer ou mettre à jour une session visiteur
      */
-    void trackVisitorActivity(String sessionId, String pageUrl, String userAgent, String ip, String source, Long userId);
+    void trackVisitorActivity(String sessionId, String pageUrl, String userAgent, String ip, String source, Long userId, boolean adminUser);
     
     /**
      * Nettoyer les sessions expirées (appelé par un scheduled task)

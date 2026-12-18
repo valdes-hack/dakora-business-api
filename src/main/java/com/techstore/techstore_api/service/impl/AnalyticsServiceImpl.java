@@ -83,7 +83,7 @@ public class AnalyticsServiceImpl implements AnalyticsService {
 
     @Override
     @Transactional
-    public void trackVisitorActivity(String sessionId, String pageUrl, String userAgent, String ip, String source, Long userId) {
+    public void trackVisitorActivity(String sessionId, String pageUrl, String userAgent, String ip, String source, Long userId, boolean adminUser) {
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime expiresAt = now.plusMinutes(30); // Session expire après 30 min d'inactivité
 
@@ -112,6 +112,11 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         if (userId != null && session.getType() == VisitorSession.VisitorType.ANONYMOUS) {
             session.setType(VisitorSession.VisitorType.AUTHENTICATED);
             session.setUserId(userId);
+        }
+
+        // Une session d'administrateur est identifiée comme telle (exclue des stats clients)
+        if (adminUser) {
+            session.setType(VisitorSession.VisitorType.ADMIN);
         }
 
         visitorSessionRepository.save(session);

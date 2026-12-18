@@ -1,5 +1,8 @@
 package com.techstore.techstore_api.controller;
 
+import com.techstore.techstore_api.model.Role;
+import com.techstore.techstore_api.model.User;
+import com.techstore.techstore_api.repository.UserRepository;
 import com.techstore.techstore_api.service.AnalyticsService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.Data;
@@ -19,6 +22,7 @@ import java.security.Principal;
 public class VisitorTrackingController {
 
     private final AnalyticsService analyticsService;
+    private final UserRepository userRepository;
 
     /**
      * Enregistrer l'activité d'un visiteur (anonyme ou authentifié)
@@ -32,13 +36,17 @@ public class VisitorTrackingController {
         // Récupérer l'IP du client
         String ip = getClientIp(httpRequest);
         
-        // Récupérer l'userId si authentifié
+        // Récupérer l'userId (et le statut admin) si le visiteur est authentifié
         Long userId = null;
+        boolean adminUser = false;
         if (principal != null) {
-            // TODO: récupérer l'ID user depuis principal.getName() (email)
-            // Pour l'instant on laisse null, l'amélioration viendra avec l'intercepteur JWT
+            User authenticated = userRepository.findByEmail(principal.getName()).orElse(null);
+            if (authenticated != null) {
+                userId = authenticated.getId();
+                adminUser = authenticated.getRole() == Role.ADMIN;
+            }
         }
-        
+
         // Enregistrer l'activité
         analyticsService.trackVisitorActivity(
                 request.getSessionId(),
@@ -46,7 +54,8 @@ public class VisitorTrackingController {
                 request.getUserAgent(),
                 ip,
                 request.getSource(),
-                userId
+                userId,
+                adminUser
         );
         
         return ResponseEntity.ok().build();

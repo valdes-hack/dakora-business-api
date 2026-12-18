@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -29,17 +30,27 @@ public class UserServiceImpl implements UserService {
     @Override
     public List<UserResponse> getAllUsers() {
         return userRepository.findAll().stream()
-                .map(this::mapToResponse).collect(Collectors.toList());
+                .map(this::mapToResponse)
+                .sorted(Comparator.comparing(UserResponse::getCreatedAt,
+                        Comparator.nullsLast(Comparator.naturalOrder())).reversed())
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public UserResponse getUserById(Long id) {
+        return mapToResponse(userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Utilisateur introuvable")));
     }
 
     @Override
     @Transactional
     public UserResponse updateUser(Long id, UserUpdateRequest request) {
         User user = userRepository.findById(id).orElseThrow();
-        user.setFirstName(request.getFirstName());
-        user.setLastName(request.getLastName());
-        user.setPhone(request.getPhone());
-        user.setRole(request.getRole());
+        if (request.getFirstName() != null) user.setFirstName(request.getFirstName());
+        if (request.getLastName() != null) user.setLastName(request.getLastName());
+        if (request.getPhone() != null) user.setPhone(request.getPhone());
+        // Un payload sans rôle ne doit jamais écraser le rôle existant
+        if (request.getRole() != null) user.setRole(request.getRole());
         return mapToResponse(userRepository.save(user));
     }
 
@@ -130,6 +141,11 @@ public class UserServiceImpl implements UserService {
                 .role(user.getRole().name())
                 .isVerified(user.isVerified())
                 .profilePictureUrl(user.getProfilePictureUrl())
+                .isGuest(user.isGuest())
+                .isDeleted(user.isDeleted())
+                .oauthProvider(user.getOauthProvider())
+                .lastActivityAt(user.getLastActivityAt())
+                .updatedAt(user.getUpdatedAt())
                 .loyaltyPoints(user.getLoyaltyPoints())
                 .createdAt(user.getCreatedAt())
                 .build();

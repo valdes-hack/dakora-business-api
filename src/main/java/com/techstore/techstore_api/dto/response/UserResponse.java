@@ -16,8 +16,14 @@ public class UserResponse {
     private Integer loyaltyPoints;
     private boolean isVerified;
     
-    // --- AJOUTE CETTE LIGNE ICI ---
-    private String profilePictureUrl; 
+    private String profilePictureUrl;
+
+    // --- Vue administrateur : traçabilité complète des comptes ---
+    private boolean isGuest;
+    private boolean isDeleted;
+    private String oauthProvider;
+    private LocalDateTime lastActivityAt;
+    private LocalDateTime updatedAt;
 
     private LocalDateTime createdAt;
 }

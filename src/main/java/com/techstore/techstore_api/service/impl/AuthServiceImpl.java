@@ -98,6 +98,17 @@ public class AuthServiceImpl implements AuthService {
     public ApiResponse<AuthResponse> loginUser(LoginRequest request) {
         try {
             String normalizedEmail = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
+
+            // Contrôles de sécurité avant même de tenter l'authentification :
+            // messages clairs pour les comptes désactivés ou bloqués par l'administration.
+            User account = userRepository.findByEmail(normalizedEmail).orElse(null);
+            if (account != null && account.isDeleted()) {
+                return error(403, "Ce compte a été désactivé.");
+            }
+            if (account != null && !account.isVerified()) {
+                return error(403, "Ce compte est bloqué par l'administration.");
+            }
+
             Authentication authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(normalizedEmail, request.getPassword())
             );
@@ -148,6 +159,9 @@ public class AuthServiceImpl implements AuthService {
                 .role(user.getRole().name())
                 .profilePictureUrl(user.getProfilePictureUrl())
                 .isVerified(user.isVerified())
+                .isGuest(user.isGuest())
+                .isDeleted(user.isDeleted())
+                .lastActivityAt(user.getLastActivityAt())
                 .createdAt(user.getCreatedAt())
                 .build();
     }
