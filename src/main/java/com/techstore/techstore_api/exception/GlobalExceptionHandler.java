@@ -79,6 +79,20 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<ApiResponse<String>> handleResponseStatus(org.springframework.web.server.ResponseStatusException e) {
+        int code = e.getStatusCode().value();
+        String message = e.getReason() != null ? e.getReason() : e.getMessage();
+        return ResponseEntity.status(code).body(
+            ApiResponse.<String>builder()
+                .status("error")
+                .code(code)
+                .message(message)
+                .timestamp(LocalDateTime.now())
+                .build()
+        );
+    }
+
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<ApiResponse<String>> handleRuntime(RuntimeException e) {
         log.error("❌ [EXCEPTION RUNTIME]: ", e);
