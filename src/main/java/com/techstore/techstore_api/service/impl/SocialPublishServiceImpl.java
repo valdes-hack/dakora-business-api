@@ -53,6 +53,7 @@ public class SocialPublishServiceImpl implements SocialPublishService {
     private static final String GRAPH = "https://graph.facebook.com/v21.0";
     private static final String META_SCOPES = "pages_show_list,pages_manage_posts,pages_read_engagement,business_management,instagram_basic,instagram_content_publish";
     private static final String TIKTOK_SCOPES = "user.info.basic,video.publish,video.upload";
+    private static final String MANUAL_PREFIX = "MANUAL:";
 
     private final SocialAccountRepository accountRepository;
     private final SocialPostRepository postRepository;
@@ -101,11 +102,16 @@ public class SocialPublishServiceImpl implements SocialPublishService {
             }
 
             SocialAccount account = accountRepository.findByPlatform(p).stream().findFirst().orElse(null);
+            boolean isManual = isManualAccount(account);
+            if (account != null) {
+                configReady = true;
+                missing = List.of();
+            }
 
             out.add(SocialAccountStatusResponse.builder()
                     .platform(p.name())
                     .label(p.getLabel())
-                    .autoPublish(p.isAutoPublish())
+                    .autoPublish(p.isAutoPublish() && !isManual)
                     .connected(account != null)
                     .accountName(account != null ? account.getAccountName() : null)
                     .configReady(configReady)
@@ -113,10 +119,59 @@ public class SocialPublishServiceImpl implements SocialPublishService {
                     .capability(p.getCapability())
                     .statusMessage(lastTestMessage.get(p.name()))
                     .missingPermissions(lastTestMissingPerms.get(p.name()))
-                    .lastCheckedAt(lastTestAt.containsKey(p.name()) ? lastTestAt.get(p.name()).toString() : null)
+                    .lastCheckedAt(lastTestAt.containsKey(p.name()) ? lastTestAt.get(p.name()).toString() : (account != null && account.getLastCheckedAt() != null ? account.getLastCheckedAt().toString() : null))
                     .build());
         }
         return out;
+    }
+
+    @Override
+    @Transactional
+    public SocialAccountStatusResponse configureAccount(String platformName, String identifier) {
+        SocialPlatform platform = parsePlatform(platformName);
+        String clean = identifier != null ? identifier.trim() : "";
+        if (clean.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    platform == SocialPlatform.WHATSAPP_STATUS
+                            ? "Veuillez saisir le numéro de téléphone WhatsApp."
+                            : "Veuillez saisir un numéro, un email ou un nom d'utilisateur.");
+        }
+        if (platform == SocialPlatform.WHATSAPP_STATUS) {
+            String digits = clean.replaceAll("[^0-9]", "");
+            if (digits.length() < 6) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Numéro WhatsApp invalide : saisissez au moins 6 chiffres (ex : +237 686 66 92 22).");
+            }
+        }
+
+        // Remplace l'éventuelle configuration précédente pour cette plateforme
+        accountRepository.deleteAll(accountRepository.findByPlatform(platform));
+        SocialAccount saved = accountRepository.save(SocialAccount.builder()
+                .platform(platform)
+                .externalId("manual:" + platform.name().toLowerCase(Locale.ROOT))
+                .accountName(clean)
+                .accessTokenEnc(tokenCipher.encrypt(MANUAL_PREFIX + clean))
+                .lastCheckedAt(LocalDateTime.now())
+                .build());
+
+        String msg = "Compte configuré : " + saved.getAccountName() + ".";
+        lastTestMessage.put(platform.name(), msg);
+        lastTestMissingPerms.put(platform.name(), List.of());
+        lastTestAt.put(platform.name(), LocalDateTime.now());
+
+        return SocialAccountStatusResponse.builder()
+                .platform(platform.name())
+                .label(platform.getLabel())
+                .autoPublish(false)
+                .connected(true)
+                .accountName(saved.getAccountName())
+                .configReady(true)
+                .missingConfig(List.of())
+                .capability(platform.getCapability())
+                .statusMessage(msg)
+                .missingPermissions(List.of())
+                .lastCheckedAt(saved.getLastCheckedAt().toString())
+                .build();
     }
 
     // ───────────────────────── CONNEXION OAUTH ─────────────────────────
@@ -260,21 +315,35 @@ public class SocialPublishServiceImpl implements SocialPublishService {
         }
 
         try {
+            SocialAccount account = accountRepository.findByPlatform(platform).stream().findFirst().orElse(null);
             switch (platform) {
                 case FACEBOOK -> {
+                    if (isManualAccount(account)) {
+                        return builder.status(SocialPostResult.Status.NOT_SUPPORTED)
+                                .message("Compte configuré (" + account.getAccountName() + ") : utilisez le bouton Copier & ouvrir ci-dessous.")
+                                .build();
+                    }
                     String text = override != null ? override : buildFacebookText(post, products, request);
                     String link = productLink(products, request);
                     String url = publishToFacebook(text, firstImageUrl(products), link);
                     return builder.status(SocialPostResult.Status.PUBLISHED).postUrl(url).build();
                 }
                 case INSTAGRAM -> {
+                    if (isManualAccount(account)) {
+                        return builder.status(SocialPostResult.Status.NOT_SUPPORTED)
+                                .message("Compte configuré (" + account.getAccountName() + ") : utilisez le bouton Copier & ouvrir ci-dessous.")
+                                .build();
+                    }
                     String caption = override != null ? override : buildInstagramCaption(post, products, request);
                     String url = publishToInstagram(caption, firstImageUrl(products));
                     return builder.status(SocialPostResult.Status.PUBLISHED).postUrl(url).build();
                 }
                 default -> {
+                    String msg = account != null
+                            ? "Prêt pour " + account.getAccountName() + " : utilisez le bouton Copier & ouvrir ci-dessous."
+                            : platform.getCapability();
                     return builder.status(SocialPostResult.Status.NOT_SUPPORTED)
-                            .message(platform.getCapability())
+                            .message(msg)
                             .build();
                 }
             }
@@ -486,13 +555,28 @@ public class SocialPublishServiceImpl implements SocialPublishService {
         SocialPlatform platform = parsePlatform(platformName);
         SocialAccount account = accountRepository.findByPlatform(platform).stream().findFirst().orElse(null);
 
-        String missingAccountMsg = "Aucun compte " + platform.getLabel() + " connecté : utilisez « Connecter mon compte » d'abord.";
+        String missingAccountMsg = "Aucun compte " + platform.getLabel() + " configuré : cliquez sur Configurer pour saisir votre identifiant.";
         if (account == null) {
             lastTestMessage.put(platform.name(), missingAccountMsg);
             lastTestMissingPerms.put(platform.name(), List.of());
             lastTestAt.put(platform.name(), LocalDateTime.now());
             return SocialConnectionTestResponse.builder()
                     .platform(platform.name()).ok(false).message(missingAccountMsg).missingPermissions(List.of()).build();
+        }
+
+        if (isManualAccount(account)) {
+            String ident = account.getAccountName() != null ? account.getAccountName().trim() : "";
+            boolean valid = !ident.isEmpty() && (platform != SocialPlatform.WHATSAPP_STATUS || ident.replaceAll("[^0-9]", "").length() >= 6);
+            account.setLastCheckedAt(LocalDateTime.now());
+            accountRepository.save(account);
+            String msg = valid
+                    ? "Connexion valide : " + ident + " est configuré et prêt pour la publication."
+                    : "Identifiant invalide pour " + platform.getLabel() + ".";
+            lastTestMessage.put(platform.name(), msg);
+            lastTestMissingPerms.put(platform.name(), List.of());
+            lastTestAt.put(platform.name(), LocalDateTime.now());
+            return SocialConnectionTestResponse.builder()
+                    .platform(platform.name()).ok(valid).message(msg).missingPermissions(List.of()).build();
         }
 
         if (platform != SocialPlatform.FACEBOOK && platform != SocialPlatform.INSTAGRAM) {
@@ -588,6 +672,16 @@ public class SocialPublishServiceImpl implements SocialPublishService {
 
     private static String enc(String value) {
         return URLEncoder.encode(value, StandardCharsets.UTF_8);
+    }
+
+    private boolean isManualAccount(SocialAccount account) {
+        if (account == null || isBlank(account.getAccessTokenEnc())) return false;
+        if (account.getExternalId() != null && account.getExternalId().startsWith("manual:")) return true;
+        try {
+            return tokenCipher.decrypt(account.getAccessTokenEnc()).startsWith(MANUAL_PREFIX);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private static boolean isBlank(String s) { return s == null || s.isBlank(); }

@@ -11,6 +11,9 @@ public interface SocialPublishService {
     /** État honnête de chaque plateforme : capacité, connexion, configuration manquante. */
     List<SocialAccountStatusResponse> getAccountStatuses();
 
+    /** Configure un compte social simplement via numéro, email ou nom d'utilisateur. */
+    SocialAccountStatusResponse configureAccount(String platform, String identifier);
+
     /** URL d'autorisation OAuth officielle pour connecter un compte (Meta, TikTok). */
     String buildAuthorizeUrl(String platform);
 

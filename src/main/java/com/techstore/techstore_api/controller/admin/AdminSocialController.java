@@ -1,5 +1,6 @@
 package com.techstore.techstore_api.controller.admin;
 
+import com.techstore.techstore_api.dto.request.SocialAccountConfigRequest;
 import com.techstore.techstore_api.dto.request.SocialPublishRequest;
 import com.techstore.techstore_api.dto.response.ApiResponse;
 import com.techstore.techstore_api.dto.response.SocialAccountStatusResponse;
@@ -32,6 +33,18 @@ public class AdminSocialController {
                 .status("success")
                 .data(socialPublishService.getAccountStatuses())
                 .message("État des plateformes sociales")
+                .build());
+    }
+
+    /** Configure simplement un réseau social via numéro, email ou nom d'utilisateur. */
+    @PostMapping("/configure/{platform}")
+    public ResponseEntity<ApiResponse<SocialAccountStatusResponse>> configure(
+            @PathVariable String platform,
+            @RequestBody SocialAccountConfigRequest request) {
+        return ResponseEntity.ok(ApiResponse.<SocialAccountStatusResponse>builder()
+                .status("success")
+                .data(socialPublishService.configureAccount(platform, request != null ? request.getIdentifier() : null))
+                .message("Compte " + platform + " configuré")
                 .build());
     }
 
