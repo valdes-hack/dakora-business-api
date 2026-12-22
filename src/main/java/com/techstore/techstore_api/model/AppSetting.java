@@ -114,6 +114,11 @@ public class AppSetting {
     @Builder.Default
     private String favoritesTitle = "Nos produits favoris";
 
+    @jakarta.persistence.Convert(converter = com.techstore.techstore_api.util.StringListConverter.class)
+    @Column(name = "featured_product_ids", columnDefinition = "TEXT")
+    @Builder.Default
+    private java.util.List<String> featuredProductIds = new java.util.ArrayList<>();
+
     // ── Bannières Promotions & Collections ──
     @Column(columnDefinition = "TEXT")
     private String promoBannerUrl;

@@ -127,6 +127,10 @@ public class AppSettingService {
             settings.setFavoritesTitle("Nos produits favoris");
             modified = true;
         }
+        if (settings.getFeaturedProductIds() == null) {
+            settings.setFeaturedProductIds(new java.util.ArrayList<>());
+            modified = true;
+        }
         if (settings.getCollectionsBannerTitle() == null || settings.getCollectionsBannerTitle().isBlank()) {
             settings.setCollectionsBannerTitle("Découvrez nos collections exceptionnelles");
             modified = true;
@@ -216,6 +220,13 @@ public class AppSettingService {
         if (newSettings.getFavoritesVisibleCount() != null && newSettings.getFavoritesVisibleCount() >= 2) current.setFavoritesVisibleCount(newSettings.getFavoritesVisibleCount());
         if (newSettings.getFavoritesEnabled() != null) current.setFavoritesEnabled(newSettings.getFavoritesEnabled());
         if (newSettings.getFavoritesTitle() != null) current.setFavoritesTitle(newSettings.getFavoritesTitle());
+        if (newSettings.getFeaturedProductIds() != null) {
+            if (current.getFeaturedProductIds() == null) {
+                current.setFeaturedProductIds(new java.util.ArrayList<>());
+            }
+            current.getFeaturedProductIds().clear();
+            current.getFeaturedProductIds().addAll(newSettings.getFeaturedProductIds());
+        }
 
         // Bannières Promotions & Collections
         if (newSettings.getPromoBannerUrl() != null) current.setPromoBannerUrl(newSettings.getPromoBannerUrl());
