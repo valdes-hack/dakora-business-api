@@ -1,5 +1,7 @@
 package com.techstore.techstore_api.model;
 
+import com.techstore.techstore_api.util.LongListConverter;
+import com.techstore.techstore_api.util.SocialPlatformListConverter;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -24,16 +26,13 @@ public class SocialPost {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ElementCollection
-    @CollectionTable(name = "social_post_products", joinColumns = @JoinColumn(name = "post_id"))
-    @Column(name = "product_id")
+    @Convert(converter = LongListConverter.class)
+    @Column(name = "product_ids_json", columnDefinition = "TEXT")
     @Builder.Default
     private List<Long> productIds = new ArrayList<>();
 
-    @ElementCollection(targetClass = SocialPlatform.class, fetch = FetchType.EAGER)
-    @CollectionTable(name = "social_post_platforms", joinColumns = @JoinColumn(name = "post_id"))
-    @Enumerated(EnumType.STRING)
-    @Column(name = "platform")
+    @Convert(converter = SocialPlatformListConverter.class)
+    @Column(name = "platforms_json", columnDefinition = "TEXT")
     @Builder.Default
     private List<SocialPlatform> platforms = new ArrayList<>();
 
